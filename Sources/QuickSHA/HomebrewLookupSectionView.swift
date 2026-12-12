@@ -13,13 +13,6 @@ struct HomebrewLookupSectionView: View {
         return false
     }
 
-    private var lookupExpandedBinding: Binding<Bool> {
-        Binding(
-            get: { model.isLookupExpanded },
-            set: { model.setLookupExpanded($0) }
-        )
-    }
-
     private var lookupQueryBinding: Binding<String> {
         Binding(
             get: { model.lookupQuery },
@@ -28,64 +21,89 @@ struct HomebrewLookupSectionView: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: lookupExpandedBinding) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("App name or Homebrew cask")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                model.setLookupExpanded(!model.isLookupExpanded)
+            } label: {
                 HStack(spacing: 6) {
-                    TextField("App name or Homebrew cask", text: lookupQueryBinding)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 13))
-                        .autocorrectionDisabled(true)
-                        .focused($focusedField, equals: .lookupQuery)
-                        .onSubmit {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .rotationEffect(.degrees(model.isLookupExpanded ? 90 : 0))
+                        .frame(width: 12, alignment: .center)
+                        .accessibilityHidden(true)
+
+                    Text("Find checksum in Homebrew")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("homebrewLookupDisclosure")
+            .accessibilityLabel("Find checksum in Homebrew")
+            .accessibilityValue(model.isLookupExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint("Toggles the Homebrew checksum lookup section.")
+
+            if model.isLookupExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("App name or Homebrew cask")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    HStack(spacing: 6) {
+                        TextField("App name or Homebrew cask", text: lookupQueryBinding)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 13))
+                            .autocorrectionDisabled(true)
+                            .focused($focusedField, equals: .lookupQuery)
+                            .onSubmit {
+                                model.submitLookup()
+                            }
+                            .accessibilityIdentifier("homebrewSearchField")
+                            .accessibilityLabel("App name or Homebrew cask")
+
+                        Button("Search") {
                             model.submitLookup()
                         }
-                        .accessibilityIdentifier("homebrewSearchField")
-                        .accessibilityLabel("App name or Homebrew cask")
-
-                    Button("Search") {
-                        model.submitLookup()
+                        .buttonStyle(.bordered)
+                        .disabled(isSearching)
+                        .accessibilityIdentifier("homebrewSearchButton")
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(isSearching)
-                    .accessibilityIdentifier("homebrewSearchButton")
-                }
 
-                Text("Source: official Homebrew cask JSON API")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("homebrewSourceNote")
+                    Text("Source: official Homebrew cask JSON API")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("homebrewSourceNote")
 
-                if let statusText = model.lookupStatusText, !statusText.isEmpty {
-                    HStack(spacing: 6) {
-                        if isSearching {
-                            ProgressView()
-                                .controlSize(.mini)
-                                .accessibilityHidden(true)
+                    if let statusText = model.lookupStatusText, !statusText.isEmpty {
+                        HStack(spacing: 6) {
+                            if isSearching {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(statusText)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(statusText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("homebrewStatusText")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("homebrewStatusText")
-                }
 
-                phaseCard
+                    phaseCard
+                }
+                .padding(.top, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.top, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Text("Find checksum in Homebrew")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
         }
-        .accessibilityIdentifier("homebrewLookupDisclosure")
     }
 
     @ViewBuilder
